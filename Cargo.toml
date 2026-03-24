@@ -1,0 +1,24 @@
+[package]
+name = "rustGRPC"
+version = "0.1.0"
+authors = ["Enzo Morales"]
+edition = "2024"
+
+[[bin]] # Bin to run the HelloWorld gRPC server
+name = "hello-server"
+path = "src/server.rs"
+
+[[bin]] # Bin to run the HelloWorld gRPC client
+name = "hello-client"
+path = "src/client.rs"
+
+[dependencies]
+tonic = "0.4"
+prost = "0.7"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync"] }
+futures = "0.3"
+tokio-stream = { version = "0.1", features = ["net"] }
+async-stream = "0.3"
+
+[build-dependencies]
+tonic-build = "0.4.2"
