@@ -1,6 +1,4 @@
-fn main() {
-    println!("cargo:rerun-if-changed=proto/hello.proto");
-
+fn main2() {
     tonic_build::configure()
         .build_client(true)
         .build_server(true)
@@ -9,7 +7,7 @@ fn main() {
 }
 
 
-//fn main() -> Result<(), Box<dyn std::error::Error>> {
-//    tonic_build::compile_protos("../proto/hello.proto")?;
-//    OK(())
-//}
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    tonic_build::compile_protos("proto/hello.proto")?;
+    Ok(())
+}
