@@ -1,91 +1,83 @@
 # rustGRPC - Project Context
 
 ## Purpose
-This repository is a Rust gRPC project scaffold that will use the Tokio ecosystem.
-The target stack is:
-- `tonic-build = "0.4"` for `.proto` code generation during build time
-- `tonic` for gRPC client/server runtime
-- `prost` as the Protocol Buffers codegen/runtime used by tonic
-- `hyper` for high-performance HTTP/2 transport (used by tonic)
-- `tokio` as the async runtime
+This repository is a Rust gRPC example using the Tokio ecosystem.
+It demonstrates unary, server-streaming, client-streaming, and bidirectional-streaming RPCs with `tonic` + `prost`.
 
 ## Current Repository State
 - Crate name: `rustGRPC`
 - Rust edition: `2024`
-- Main entrypoint: `src/main.rs`
-- Modules declared: `src/client.rs`, `src/server.rs`
-- Current status: minimal scaffold; gRPC dependencies and protobuf generation pipeline are not yet wired
+- Entrypoints are configured as binaries in `Cargo.toml`:
+  - `hello-server` -> `src/server.rs`
+  - `hello-client` -> `src/client.rs`
+- Protobuf schema exists at `proto/hello.proto`.
+- Build-time protobuf code generation is active via `build.rs`.
+- `cargo check` succeeds (last check: 2026-04-23)
 
-## Intended Architecture
-The project is expected to follow a classic tonic layout:
-1. **Schema layer** (`proto/*.proto`)
-   - Define gRPC services and messages.
-2. **Build/codegen layer** (`build.rs` + `tonic-build`)
-   - Compile `.proto` files at build time into Rust code (prost-based).
-3. **Runtime layer** (`src/server.rs`, `src/client.rs`, `src/main.rs`)
-   - Server implementation using tonic server traits.
-   - Client implementation using generated tonic client.
-   - Entrypoint to run server/client mode (or separate binaries later).
+## Runtime/Build Stack in Use
+- Runtime dependencies:
+  - `tonic = "0.4"`
+  - `prost = "0.7"`
+  - `tokio = "1"` (features: `macros`, `rt-multi-thread`, `sync`)
+  - `futures = "0.3"`
+  - `tokio-stream = "0.1"` (feature: `net`)
+  - `async-stream = "0.3"`
+- Build dependency:
+  - `tonic-build = "0.4.2"`
 
-## Recommended File/Folder Layout
+## File/Folder Layout (current)
 ```text
 rustGRPC/
   Cargo.toml
-  build.rs                  # invokes tonic_build to compile proto files
+  build.rs
   proto/
-    hello.proto             # service and message contracts
+    hello.proto
   src/
-    server.rs               # tonic server implementation
-    client.rs               # tonic client calls
-  CONTEXT.MD                # this file
+    server.rs
+    client.rs
+  CONTEXT.MD
 ```
 
-## Dependency Direction
-Expected `Cargo.toml` direction (versions to finalize during implementation):
-- Runtime dependencies:
-  - `tonic`
-  - `prost`
-  - `tokio` (with async/runtime macros as needed)
-  - `hyper` (transitively used by tonic; explicit pin optional unless directly used)
-- Build dependency:
-  - `tonic-build` (compiles .proto fields via build.rs)
-
-## Build and Execution Flow (Target)
-1. `cargo build`
-   - Runs `build.rs`.
-   - `tonic-build` compiles `.proto` definitions into generated Rust modules.
-2. `cargo run --bin server` or `cargo run --bin client`
-   - Starts application entrypoints defined in `Cargo.toml`.
-
-## Key Technical Notes
-- `.proto` defines the `Greeter` service under `xpto.exemplo.v1` package with:
+## Protobuf Contract (current)
+`proto/hello.proto` uses package `proto` and defines:
+- Messages:
+  - `HelloRequest { name, times }`
+  - `HelloResponse { msg }`
+- Service: `Greeter`
   - `SayHello` (unary)
   - `SayHelloNTimes` (server streaming)
   - `SayHelloToEveryOne` (client streaming)
   - `SayHelloToEachOne` (bidirectional streaming)
-- `tonic` integrates with `prost` for generated message/service code.
-- `tonic` runs on top of HTTP/2 transport powered by `hyper`.
-- `tokio` provides async task scheduling, networking, and runtime services.
-- Generated code is usually included via `tonic::include_proto!(...)` and should stay source-of-truth aligned with `proto/`.
 
-## Immediate Next Steps
-1. Add gRPC dependencies to `Cargo.toml` (`tonic`, `prost`, `tokio`) and build dependency `tonic-build`. Configure `[[bin]]` for server and client.
-2. Add `proto/hello.proto` with the `Greeter` service definition.
-3. Add `build.rs` to compile protobufs.
-4. Implement server (`src/server.rs`) and client (`src/client.rs`).
+## Build/Codegen Notes
+- Generated Rust code is consumed through:
+  - `tonic::include_proto!("proto")`
+- `build.rs` currently contains two functions:
+  - `main()` (active): uses `tonic_build::compile_protos("proto/hello.proto")`
+  - `main2()` (unused): older configurable form (`tonic_build::configure()`)
 
-## Quick Start Commands (Once Wired)
+## Runtime Notes
+- Server (`src/server.rs`):
+  - Binds to `[::1]:6000`
+  - Implements all 4 `Greeter` RPC methods in `MyGreeter`
+- Client (`src/client.rs`):
+  - Calls all 4 RPC methods sequentially
+  - Connect string is currently `https://[::1]:6000`
+
+## Important Observation
+- The server setup shown in `src/server.rs` does not configure TLS, but the client currently uses an `https://` endpoint.
+- Depending on tonic/hyper behavior in this setup, connection attempts may fail at runtime due to transport/TLS mismatch.
+
+## Commands
 ```powershell
-cargo build
+cargo check
 cargo run --bin hello-server
 cargo run --bin hello-client
 ```
 
-## Primary Files to Inspect First
+## Primary Files to Inspect
 - `Cargo.toml`
-- `build.rs` (when added)
-- `proto/*.proto` (when added)
-- `src/main.rs`
+- `build.rs`
+- `proto/hello.proto`
 - `src/server.rs`
 - `src/client.rs`
-

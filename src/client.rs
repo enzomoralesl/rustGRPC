@@ -2,13 +2,8 @@ use std::error::Error;
 use tonic::{ Request };
 use tonic::transport::Channel;
 
-use hello_world::greeter_client::{GreeterClient};
-use hello_world::{HelloRequest};
-
-pub mod hello_world {
-    // The string specified here must match the proto package name
-    tonic::include_proto!("proto");
-}
+use rustGRPC::pb::greeter_client::GreeterClient;
+use rustGRPC::pb::HelloRequest;
 
 
 async fn say_hello(greeter: &mut GreeterClient<Channel>) -> Result<(), Box<dyn Error>> {
@@ -75,7 +70,7 @@ async fn say_hello_to_each_one(greeter: &mut GreeterClient<Channel>) -> Result<(
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let addr = "https://[::1]:6000";
+    let addr = "http://[::1]:6000";
     let mut greeter = GreeterClient::connect(addr).await?;
 
     // unaryUnary
